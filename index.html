@@ -1,421 +1,499 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Xprinter PDF">
-  <title>Xprinter PDF Сдвиг</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';document.head.appendChild(s);"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; padding: 16px; background: #111315; color: #f2f4f7; display: flex; justify-content: center; }
-    .card { width: 100%; max-width: 440px; background: #1b1e22; border-radius: 16px; padding: 18px; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Xprinter PDF">
+<title>Xprinter PDF Сдвиг</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';document.head.appendChild(s);"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+body { margin: 0; padding: 16px; background: #111315; color: #f2f4f7; display: flex; justify-content: center; }
+.card { width: 100%; max-width: 440px; background: #1b1e22; border-radius: 16px; padding: 18px; }
+.header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.sub { font-size: 13px; color: #98a2b3; margin: 0; }
+.refresh-btn { flex-shrink: 0; padding: 8px 11px; border-radius: 10px; border: 1px solid #2e333a; background: #121417; color: #98a2b3; font-size: 12px; font-weight: 600; cursor: pointer; }
+.refresh-btn:active { background: #2e333a; color: #fff; }
 
-    .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
-    h1 { font-size: 20px; margin: 0 0 4px; }
-    .sub { font-size: 13px; color: #98a2b3; margin: 0; }
-    .refresh-btn {
-      flex-shrink: 0; padding: 8px 11px; border-radius: 10px;
-      border: 1px solid #2e333a; background: #121417; color: #98a2b3;
-      font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .refresh-btn:active { background: #2e333a; color: #fff; }
+.status-bar { font-size: 13px; color: #cbd5e1; background: #121417; border: 1px solid #2e333a; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; line-height: 1.4; word-break: break-word; }
+.status-bar.ok { border-color: #16a34a; color: #86efac; background: #0f2417; }
+.status-bar.warn { border-color: #3b82f6; color: #93c5fd; background: #131f33; }
+.status-bar.err { border-color: #ef4444; color: #fca5a5; background: #291315; }
 
-    .status-bar {
-      font-size: 13px; color: #cbd5e1; background: #121417;
-      border: 1px solid #2e333a; border-radius: 10px;
-      padding: 10px 12px; margin-bottom: 14px; line-height: 1.4;
-    }
-    .status-bar.ok { border-color: #16a34a; color: #86efac; background: #0f2417; }
-    .status-bar.warn { border-color: #3b82f6; color: #93c5fd; background: #131f33; }
-    .status-bar.err { border-color: #ef4444; color: #fca5a5; background: #291315; }
+.file-btn { display: block; width: 100%; padding: 15px; background: #2563eb; color: #fff; text-align: center; border-radius: 12px; font-size: 16px; font-weight: 600; margin-bottom: 10px; cursor: pointer; border: none; }
+.file-btn:active { background: #1d4ed8; }
+input[type="file"] { display: none; }
+.paste-btn { display: block; width: 100%; padding: 14px; background: #1e293b; color: #93c5fd; border: 1px solid #3b82f6; text-align: center; border-radius: 12px; font-size: 15px; font-weight: 600; margin-bottom: 12px; cursor: pointer; }
+.paste-btn.highlight { background: #1d4ed8; color: #fff; border-color: #60a5fa; }
+.manual-paste { display: none; width: 100%; padding: 12px; border-radius: 10px; border: 1px dashed #60a5fa; background: #121417; color: #fff; font-size: 16px; margin-bottom: 14px; resize: none; }
 
-    .file-btn { display: block; width: 100%; padding: 16px; background: #2563eb; color: #fff; text-align: center; border-radius: 12px; font-size: 16px; font-weight: 600; margin-bottom: 14px; cursor: pointer; border: none; }
-    .file-btn:active { background: #1d4ed8; }
-    input[type="file"] { display: none; }
+.section-label { display: block; font-size: 12px; color: #98a2b3; margin-bottom: 6px; }
+.p1-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; background: #121417; padding: 4px; border-radius: 10px; border: 1px solid #2e333a; margin-bottom: 14px; }
+.p1-btn { padding: 9px 4px; border: none; border-radius: 8px; background: transparent; color: #98a2b3; font-size: 12px; font-weight: 600; cursor: pointer; line-height: 1.25; text-align: center; }
+.p1-btn.active { background: #2563eb; color: #fff; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #121417; padding: 4px; border-radius: 10px; border: 1px solid #2e333a; margin-bottom: 12px; }
+.tab-btn { padding: 10px 8px; border: none; border-radius: 8px; background: transparent; color: #98a2b3; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tab-btn.active { background: #2e333a; color: #fff; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.preset-btn { padding: 10px 8px; border-radius: 10px; border: 1px solid #2e333a; background: #121417; color: #e4e7ec; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; }
+.preset-btn:active { background: #2563eb; border-color: #2563eb; color: #fff; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+label.field { display: block; font-size: 12px; color: #98a2b3; margin-bottom: 6px; }
+input[type="number"] { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2e333a; background: #121417; color: #fff; font-size: 16px; }
 
-    .section-label { display: block; font-size: 12px; color: #98a2b3; margin-bottom: 6px; }
+.preview-box { display: none; background: #121417; border: 1px solid #2e333a; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+.preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: #98a2b3; }
+.page-nav { display: flex; align-items: center; gap: 8px; }
+.nav-btn { background: #2e333a; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.nav-btn:disabled { opacity: 0.35; }
+.canvas-wrap { display: flex; justify-content: center; align-items: center; background: #0b0d0f; padding: 12px; border-radius: 8px; }
+#previewCanvas { max-width: 100%; height: auto; background: #fff; border: 1.5px dashed #ef4444; border-radius: 3px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+.preview-hint { font-size: 11px; color: #667085; text-align: center; margin-top: 8px; }
 
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #121417; padding: 4px; border-radius: 10px; border: 1px solid #2e333a; margin-bottom: 12px; }
-    .tab-btn { padding: 10px 8px; border: none; border-radius: 8px; background: transparent; color: #98a2b3; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .tab-btn.active { background: #2e333a; color: #fff; }
-
-    .p1-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; background: #121417; padding: 4px; border-radius: 10px; border: 1px solid #2e333a; margin-bottom: 14px; }
-    .p1-btn { padding: 9px 4px; border: none; border-radius: 8px; background: transparent; color: #98a2b3; font-size: 12px; font-weight: 600; cursor: pointer; line-height: 1.25; text-align: center; }
-    .p1-btn.active { background: #2563eb; color: #fff; }
-
-    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .preset-btn { padding: 10px 8px; border-radius: 10px; border: 1px solid #2e333a; background: #121417; color: #e4e7ec; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; }
-    .preset-btn:active { background: #2563eb; border-color: #2563eb; color: #fff; }
-
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    label.field { display: block; font-size: 12px; color: #98a2b3; margin-bottom: 6px; }
-    input[type="number"] { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2e333a; background: #121417; color: #fff; font-size: 16px; }
-
-    .preview-box { display: none; background: #121417; border: 1px solid #2e333a; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
-    .preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: #98a2b3; }
-    .page-nav { display: flex; align-items: center; gap: 8px; }
-    .nav-btn { background: #2e333a; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .nav-btn:disabled { opacity: 0.35; }
-    .canvas-wrap { display: flex; justify-content: center; align-items: center; background: #0b0d0f; padding: 12px; border-radius: 8px; }
-    #previewCanvas { max-width: 100%; height: auto; background: #fff; border: 1.5px dashed #ef4444; border-radius: 3px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-    .preview-hint { font-size: 11px; color: #667085; text-align: center; margin-top: 8px; }
-
-    .action-btn { display: block; width: 100%; padding: 16px; background: #2e333a; color: #98a2b3; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; margin-bottom: 10px; cursor: pointer; }
-    .action-btn.ready { background: #16a34a; color: #fff; }
-    .action-btn.ready:active { background: #15803d; }
-    .alt-link { display: none; text-align: center; color: #60a5fa; font-size: 14px; text-decoration: none; padding: 8px; }
-  </style>
+.action-btn { display: block; width: 100%; padding: 16px; background: #2e333a; color: #98a2b3; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; margin-bottom: 10px; cursor: pointer; }
+.action-btn.ready { background: #16a34a; color: #fff; }
+.action-btn.ready:active { background: #15803d; }
+.alt-link { display: none; text-align: center; color: #60a5fa; font-size: 14px; text-decoration: none; padding: 8px; }
+</style>
 </head>
 <body>
-  <div class="card">
-    <div class="header-row">
-      <div>
-        <h1>Сдвиг PDF для Xprinter</h1>
-        <p class="sub">Векторная коррекция полей без потери качества</p>
-      </div>
-      <button type="button" class="refresh-btn" id="refreshBtn">↻ Обновить</button>
+<div class="card">
+  <div class="header-row">
+    <div>
+      <h1>Сдвиг PDF для Xprinter</h1>
+      <p class="sub">Векторная коррекция полей без потери качества</p>
     </div>
-
-    <div class="status-bar" id="status">Выберите сохранённый PDF с этикетками</div>
-
-    <label class="file-btn" for="pdfInput">Выбрать PDF с этикетками</label>
-    <input type="file" id="pdfInput" accept="application/pdf,.pdf">
-
-    <span class="section-label">1-я страница в PDF</span>
-    <div class="p1-tabs">
-      <button type="button" class="p1-btn active" data-p1="shift">Печатать<br>(со сдвигом)</button>
-      <button type="button" class="p1-btn" data-p1="keep">Печатать<br>(как есть)</button>
-      <button type="button" class="p1-btn" data-p1="exclude">Не печатать<br>(убрать)</button>
-    </div>
-
-    <div class="tabs">
-      <button type="button" class="tab-btn active" id="modeCenterBtn">По центру</button>
-      <button type="button" class="tab-btn" id="modeShiftBtn">Сдвиг вправо</button>
-    </div>
-
-    <div class="presets">
-      <button type="button" class="preset-btn" data-mode="center" data-shift="0" data-scale="92">Центр 92% (узкие поля)</button>
-      <button type="button" class="preset-btn" data-mode="center" data-shift="0" data-scale="88">Центр 88% (широкие поля)</button>
-      <button type="button" class="preset-btn" data-mode="shift" data-shift="2.5" data-scale="93">Сдвиг +2.5 мм (93%)</button>
-      <button type="button" class="preset-btn" data-mode="shift" data-shift="3.5" data-scale="91">Сдвиг +3.5 мм (91%)</button>
-    </div>
-
-    <div class="grid">
-      <div>
-        <label class="field" id="shiftLabel" for="shiftMm">Доп. сдвиг (мм)</label>
-        <input type="number" id="shiftMm" step="0.5" value="0">
-      </div>
-      <div>
-        <label class="field" for="scalePct">Масштаб (%)</label>
-        <input type="number" id="scalePct" step="1" value="90">
-      </div>
-    </div>
-
-    <div class="preview-box" id="previewBox">
-      <div class="preview-head">
-        <span>Предпросмотр этикетки</span>
-        <div class="page-nav">
-          <button type="button" class="nav-btn" id="prevPageBtn">◀</button>
-          <span id="pageIndicator">1 / 1</span>
-          <button type="button" class="nav-btn" id="nextPageBtn">▶</button>
-        </div>
-      </div>
-      <div class="canvas-wrap">
-        <canvas id="previewCanvas"></canvas>
-      </div>
-      <div class="preview-hint">Красная пунктирная рамка — физический край наклейки</div>
-    </div>
-
-    <button class="action-btn" id="shareBtn">Отправить в Xprinter</button>
-    <a class="alt-link" id="openLink" target="_blank">Открыть PDF в новой вкладке</a>
+    <button type="button" class="refresh-btn" id="refreshBtn">↻ Обновить</button>
   </div>
 
-  <script>
-    if (typeof pdfjsLib !== 'undefined') {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
+  <div class="status-bar" id="status">Ожидание PDF-файла...</div>
 
-    if (window.location.search.includes('v=')) {
-      history.replaceState(null, '', window.location.pathname);
-    }
+  <label class="file-btn" for="pdfInput">Выбрать PDF с этикетками</label>
+  <input type="file" id="pdfInput" accept="application/pdf,.pdf">
+  <button type="button" class="paste-btn" id="pasteBtn">Вставить PDF из буфера</button>
+  <textarea class="manual-paste" id="manualPaste" rows="2" placeholder="Нажмите сюда и выберите «Вставить»"></textarea>
 
-    const refreshBtn = document.getElementById('refreshBtn');
-    const pdfInput = document.getElementById('pdfInput');
-    const p1Buttons = document.querySelectorAll('.p1-btn');
-    const modeCenterBtn = document.getElementById('modeCenterBtn');
-    const modeShiftBtn = document.getElementById('modeShiftBtn');
-    const shiftLabel = document.getElementById('shiftLabel');
-    const shiftInput = document.getElementById('shiftMm');
-    const scaleInput = document.getElementById('scalePct');
-    const previewBox = document.getElementById('previewBox');
-    const previewCanvas = document.getElementById('previewCanvas');
-    const prevPageBtn = document.getElementById('prevPageBtn');
-    const nextPageBtn = document.getElementById('nextPageBtn');
-    const pageIndicator = document.getElementById('pageIndicator');
-    const shareBtn = document.getElementById('shareBtn');
-    const openLink = document.getElementById('openLink');
-    const statusEl = document.getElementById('status');
+  <span class="section-label">1-я страница в PDF</span>
+  <div class="p1-tabs">
+    <button type="button" class="p1-btn active" data-p1="shift">Печатать<br>(со сдвигом)</button>
+    <button type="button" class="p1-btn" data-p1="keep">Печатать<br>(как есть)</button>
+    <button type="button" class="p1-btn" data-p1="exclude">Не печатать<br>(убрать)</button>
+  </div>
 
-    let alignMode = 'center';
-    let p1Mode = 'shift';
-    let currentFile = null;
-    let outputBlob = null;
-    let currentPdfBytes = null;
-    let currentBlobUrl = null;
-    let outputFileName = 'label_fixed.pdf';
-    let previewPageNum = 1;
-    let totalPagesCount = 1;
+  <div class="tabs">
+    <button type="button" class="tab-btn active" id="modeCenterBtn">По центру</button>
+    <button type="button" class="tab-btn" id="modeShiftBtn">Сдвиг вправо</button>
+  </div>
 
-    refreshBtn.addEventListener('click', () => {
-      setStatus('Обновление страницы...', 'warn');
-      window.location.replace(window.location.pathname + '?v=' + Date.now());
-    });
+  <div class="presets">
+    <button type="button" class="preset-btn" data-mode="center" data-shift="0" data-scale="92">Центр 92% (узкие поля)</button>
+    <button type="button" class="preset-btn" data-mode="center" data-shift="0" data-scale="88">Центр 88% (широкие поля)</button>
+    <button type="button" class="preset-btn" data-mode="shift" data-shift="2.5" data-scale="93">Сдвиг +2.5 мм (93%)</button>
+    <button type="button" class="preset-btn" data-mode="shift" data-shift="3.5" data-scale="91">Сдвиг +3.5 мм (91%)</button>
+  </div>
 
-    function setStatus(text, type = '') {
-      statusEl.textContent = text;
-      statusEl.className = 'status-bar' + (type ? ' ' + type : '');
-    }
+  <div class="grid">
+    <div>
+      <label class="field" id="shiftLabel" for="shiftMm">Доп. сдвиг (мм)</label>
+      <input type="number" id="shiftMm" step="0.5" value="0">
+    </div>
+    <div>
+      <label class="field" for="scalePct">Масштаб (%)</label>
+      <input type="number" id="scalePct" step="1" value="90">
+    </div>
+  </div>
 
-    function updateModeUI(mode) {
-      alignMode = mode;
-      if (mode === 'center') {
-        modeCenterBtn.classList.add('active');
-        modeShiftBtn.classList.remove('active');
-        shiftLabel.textContent = 'Доп. сдвиг от центра (мм)';
-      } else {
-        modeShiftBtn.classList.add('active');
-        modeCenterBtn.classList.remove('active');
-        shiftLabel.textContent = 'Отступ слева (мм)';
-      }
-    }
+  <div class="preview-box" id="previewBox">
+    <div class="preview-head">
+      <span>Предпросмотр этикетки</span>
+      <div class="page-nav">
+        <button type="button" class="nav-btn" id="prevPageBtn">◀</button>
+        <span id="pageIndicator">1 / 1</span>
+        <button type="button" class="nav-btn" id="nextPageBtn">▶</button>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="previewCanvas"></canvas>
+    </div>
+    <div class="preview-hint">Красная пунктирная рамка — физический край наклейки</div>
+  </div>
 
-    function updateP1UI(mode) {
-      p1Mode = mode;
-      p1Buttons.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.p1 === mode);
-      });
-    }
+  <button class="action-btn" id="shareBtn">Отправить в Xprinter</button>
+  <a class="alt-link" id="openLink" target="_blank">Открыть PDF в новой вкладке</a>
+</div>
 
-    try {
-      const savedMode = localStorage.getItem('xp_mode') || 'center';
-      const savedP1 = localStorage.getItem('xp_p1_mode') || 'shift';
-      updateModeUI(savedMode);
-      updateP1UI(savedP1);
-      if (localStorage.getItem('xp_shift') !== null) shiftInput.value = localStorage.getItem('xp_shift');
-      if (localStorage.getItem('xp_scale') !== null) scaleInput.value = localStorage.getItem('xp_scale');
-    } catch (e) {}
+<script>
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
 
-    function saveSettings() {
-      try {
-        localStorage.setItem('xp_mode', alignMode);
-        localStorage.setItem('xp_p1_mode', p1Mode);
-        localStorage.setItem('xp_shift', shiftInput.value);
-        localStorage.setItem('xp_scale', scaleInput.value);
-      } catch (e) {}
-    }
+const refreshBtn = document.getElementById('refreshBtn');
+const pdfInput = document.getElementById('pdfInput');
+const pasteBtn = document.getElementById('pasteBtn');
+const manualPaste = document.getElementById('manualPaste');
+const p1Buttons = document.querySelectorAll('.p1-btn');
+const modeCenterBtn = document.getElementById('modeCenterBtn');
+const modeShiftBtn = document.getElementById('modeShiftBtn');
+const shiftLabel = document.getElementById('shiftLabel');
+const shiftInput = document.getElementById('shiftMm');
+const scaleInput = document.getElementById('scalePct');
+const previewBox = document.getElementById('previewBox');
+const previewCanvas = document.getElementById('previewCanvas');
+const prevPageBtn = document.getElementById('prevPageBtn');
+const nextPageBtn = document.getElementById('nextPageBtn');
+const pageIndicator = document.getElementById('pageIndicator');
+const shareBtn = document.getElementById('shareBtn');
+const openLink = document.getElementById('openLink');
+const statusEl = document.getElementById('status');
 
-    async function waitForPdfLib(maxMs = 6000) {
-      const start = Date.now();
-      while (typeof PDFLib === 'undefined' && Date.now() - start < maxMs) {
-        await new Promise(r => setTimeout(r, 250));
-      }
-      return typeof PDFLib !== 'undefined';
-    }
+let alignMode = 'center';
+let p1Mode = 'shift';
+let currentFile = null;
+let outputBlob = null;
+let currentPdfBytes = null;
+let currentBlobUrl = null;
+let outputFileName = 'label_fixed.pdf';
+let previewPageNum = 1;
+let totalPagesCount = 1;
 
-    async function renderPreview() {
-      if (!currentPdfBytes || typeof pdfjsLib === 'undefined') return;
-      try {
-        const loadingTask = pdfjsLib.getDocument({ data: currentPdfBytes.slice(0) });
-        const pdf = await loadingTask.promise;
-        totalPagesCount = pdf.numPages;
-        if (previewPageNum > totalPagesCount) previewPageNum = totalPagesCount;
-        if (previewPageNum < 1) previewPageNum = 1;
+function setStatus(text, type) {
+  statusEl.textContent = text;
+  statusEl.className = 'status-bar' + (type ? ' ' + type : '');
+}
 
-        const page = await pdf.getPage(previewPageNum);
-        const dpr = Math.min(window.devicePixelRatio || 2, 3);
-        const baseViewport = page.getViewport({ scale: 1 });
-        const targetWidth = Math.min(280, window.innerWidth - 96);
-        const scale = (targetWidth / baseViewport.width) * dpr;
-        const viewport = page.getViewport({ scale });
+refreshBtn.addEventListener('click', () => {
+  setStatus('Обновление страницы...', 'warn');
+  window.location.replace(window.location.pathname + '?v=' + Date.now());
+});
 
-        previewCanvas.width = viewport.width;
-        previewCanvas.height = viewport.height;
-        previewCanvas.style.width = targetWidth + 'px';
-        previewCanvas.style.height = Math.round(baseViewport.height * (targetWidth / baseViewport.width)) + 'px';
+function updateModeUI(mode) {
+  alignMode = mode;
+  if (mode === 'center') {
+    modeCenterBtn.classList.add('active');
+    modeShiftBtn.classList.remove('active');
+    shiftLabel.textContent = 'Доп. сдвиг от центра (мм)';
+  } else {
+    modeShiftBtn.classList.add('active');
+    modeCenterBtn.classList.remove('active');
+    shiftLabel.textContent = 'Отступ слева (мм)';
+  }
+}
 
-        const ctx = previewCanvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+function updateP1UI(mode) {
+  p1Mode = mode;
+  p1Buttons.forEach(btn => btn.classList.toggle('active', btn.dataset.p1 === mode));
+}
 
-        await page.render({ canvasContext: ctx, viewport }).promise;
+try {
+  updateModeUI(localStorage.getItem('xp_mode') || 'center');
+  updateP1UI(localStorage.getItem('xp_p1_mode') || 'shift');
+  if (localStorage.getItem('xp_shift') !== null) shiftInput.value = localStorage.getItem('xp_shift');
+  if (localStorage.getItem('xp_scale') !== null) scaleInput.value = localStorage.getItem('xp_scale');
+} catch (e) {}
 
-        pageIndicator.textContent = `Стр. ${previewPageNum} / ${totalPagesCount}`;
-        prevPageBtn.disabled = previewPageNum <= 1;
-        nextPageBtn.disabled = previewPageNum >= totalPagesCount;
-        previewBox.style.display = 'block';
-      } catch (e) {}
-    }
+function saveSettings() {
+  try {
+    localStorage.setItem('xp_mode', alignMode);
+    localStorage.setItem('xp_p1_mode', p1Mode);
+    localStorage.setItem('xp_shift', shiftInput.value);
+    localStorage.setItem('xp_scale', scaleInput.value);
+  } catch (e) {}
+}
 
-    async function processPDF(resetPage = false) {
-      saveSettings();
-      if (!currentFile) return;
+async function waitForPdfLib(maxMs = 6000) {
+  const start = Date.now();
+  while (typeof PDFLib === 'undefined' && Date.now() - start < maxMs) {
+    await new Promise(r => setTimeout(r, 250));
+  }
+  return typeof PDFLib !== 'undefined';
+}
 
-      setStatus('Обработка страниц...', 'warn');
-      const ready = await waitForPdfLib();
-      if (!ready) {
-        setStatus('Не удалось загрузить модуль PDF — проверьте интернет.', 'err');
-        return;
-      }
+/* ---------- Текст (Base64) -> PDF-файл ---------- */
+function textToPdfFile(rawInput) {
+  let raw = (rawInput || '').trim();
+  if (!raw) {
+    throw new Error('Буфер обмена пуст. Сначала запустите команду «Этикетка» из Ozon Seller.');
+  }
+  const hashAt = raw.indexOf('#pdf=');
+  if (hashAt >= 0) raw = raw.slice(hashAt + 5);
+  const b64At = raw.indexOf('base64,');
+  if (raw.startsWith('data:') && b64At >= 0) raw = raw.slice(b64At + 7);
+  try { raw = decodeURIComponent(raw); } catch (e) {}
 
-      try {
-        const arrayBuffer = await currentFile.arrayBuffer();
-        const { PDFDocument } = PDFLib;
-        const srcDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-        const outDoc = await PDFDocument.create();
+  const b64 = raw.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  if (!/^[A-Za-z0-9+/]+$/.test(b64)) {
+    const preview = (rawInput || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    throw new Error('В буфере не закодированный PDF. Там: «' + preview + '». В команде должен копироваться результат блока «Кодировать».');
+  }
 
-        const srcCount = srcDoc.getPageCount();
-        const shiftMm = parseFloat(shiftInput.value) || 0;
-        const scale = (parseFloat(scaleInput.value) || 100) / 100;
-        const mmToPt = 2.83465;
+  let binary;
+  try {
+    binary = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+  } catch (e) {
+    throw new Error('Не удалось раскодировать текст из буфера.');
+  }
+  if (!binary.startsWith('%PDF')) {
+    throw new Error('Текст раскодирован, но это не PDF.');
+  }
 
-        const effectiveP1 = (srcCount === 1 && p1Mode === 'exclude') ? 'shift' : p1Mode;
-        let shiftedCount = 0;
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], 'ozon_label.pdf', { type: 'application/pdf' });
+}
 
-        for (let i = 0; i < srcCount; i++) {
-          if (i === 0) {
-            if (effectiveP1 === 'exclude') {
-              continue;
-            }
-            if (effectiveP1 === 'keep') {
-              const [copiedPage] = await outDoc.copyPages(srcDoc, [0]);
-              outDoc.addPage(copiedPage);
-              continue;
-            }
-          }
+function handleText(text) {
+  try {
+    currentFile = textToPdfFile(text);
+  } catch (err) {
+    setStatus(err.message, 'err');
+    return;
+  }
+  processPDF(true);
+}
 
-          const srcPage = srcDoc.getPage(i);
-          const { width, height } = srcPage.getSize();
-          const embeddedPage = await outDoc.embedPage(srcPage);
-          const newPage = outDoc.addPage([width, height]);
+/* ---------- Предпросмотр ---------- */
+async function renderPreview() {
+  if (!currentPdfBytes || typeof pdfjsLib === 'undefined') return;
+  try {
+    const loadingTask = pdfjsLib.getDocument({ data: currentPdfBytes.slice(0) });
+    const pdf = await loadingTask.promise;
+    totalPagesCount = pdf.numPages;
+    if (previewPageNum > totalPagesCount) previewPageNum = totalPagesCount;
+    if (previewPageNum < 1) previewPageNum = 1;
 
-          const scaledW = width * scale;
-          const scaledH = height * scale;
-          const xOffset = alignMode === 'center'
-            ? ((width - scaledW) / 2) + (shiftMm * mmToPt)
-            : shiftMm * mmToPt;
-          const yOffset = (height - scaledH) / 2;
+    const page = await pdf.getPage(previewPageNum);
+    const dpr = Math.min(window.devicePixelRatio || 2, 3);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const targetWidth = Math.min(280, window.innerWidth - 96);
+    const scale = (targetWidth / baseViewport.width) * dpr;
+    const viewport = page.getViewport({ scale });
 
-          newPage.drawPage(embeddedPage, {
-            x: xOffset,
-            y: yOffset,
-            width: scaledW,
-            height: scaledH
-          });
-          shiftedCount++;
+    previewCanvas.width = viewport.width;
+    previewCanvas.height = viewport.height;
+    previewCanvas.style.width = targetWidth + 'px';
+    previewCanvas.style.height = Math.round(baseViewport.height * (targetWidth / baseViewport.width)) + 'px';
+
+    const ctx = previewCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+
+    pageIndicator.textContent = 'Стр. ' + previewPageNum + ' / ' + totalPagesCount;
+    prevPageBtn.disabled = previewPageNum <= 1;
+    nextPageBtn.disabled = previewPageNum >= totalPagesCount;
+    previewBox.style.display = 'block';
+  } catch (e) {}
+}
+
+/* ---------- Обработка PDF ---------- */
+async function processPDF(resetPage = false) {
+  saveSettings();
+  if (!currentFile) return;
+
+  setStatus('Обработка страниц...', 'warn');
+  const ready = await waitForPdfLib();
+  if (!ready) {
+    setStatus('Не удалось загрузить модуль PDF — проверьте интернет.', 'err');
+    return;
+  }
+
+  try {
+    const arrayBuffer = await currentFile.arrayBuffer();
+    const { PDFDocument } = PDFLib;
+    const srcDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+    const outDoc = await PDFDocument.create();
+
+    const srcCount = srcDoc.getPageCount();
+    const shiftMm = parseFloat(shiftInput.value) || 0;
+    const scale = (parseFloat(scaleInput.value) || 100) / 100;
+    const mmToPt = 2.83465;
+
+    const effectiveP1 = (srcCount === 1 && p1Mode === 'exclude') ? 'shift' : p1Mode;
+    let shiftedCount = 0;
+
+    for (let i = 0; i < srcCount; i++) {
+      if (i === 0) {
+        if (effectiveP1 === 'exclude') continue;
+        if (effectiveP1 === 'keep') {
+          const [copiedPage] = await outDoc.copyPages(srcDoc, [0]);
+          outDoc.addPage(copiedPage);
+          continue;
         }
-
-        const pdfBytes = await outDoc.save();
-        const outCount = outDoc.getPageCount();
-        currentPdfBytes = pdfBytes;
-        outputBlob = new Blob([pdfBytes], { type: 'application/pdf' });
-        outputFileName = 'fixed_' + currentFile.name;
-
-        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = URL.createObjectURL(outputBlob);
-
-        openLink.href = currentBlobUrl;
-        openLink.style.display = 'block';
-        shareBtn.classList.add('ready');
-
-        if (resetPage) {
-          previewPageNum = (outCount > 1 && effectiveP1 === 'keep') ? 2 : 1;
-        }
-        await renderPreview();
-
-        const modeText = alignMode === 'center' ? `центр, ${scaleInput.value}%` : `сдвиг ${shiftMm} мм, ${scaleInput.value}%`;
-        let extraNote = '';
-        if (srcCount === 1 && p1Mode === 'exclude') {
-          extraNote = ' (в файле 1 стр. — обработана со сдвигом)';
-        } else if (effectiveP1 === 'exclude') {
-          extraNote = ' (1-я стр. убрана)';
-        }
-        setStatus(`Готово (${modeText}): на печать ${outCount} стр., сдвинуто ${shiftedCount}${extraNote}`, 'ok');
-      } catch (err) {
-        setStatus('Ошибка PDF: ' + err.message, 'err');
       }
+
+      const srcPage = srcDoc.getPage(i);
+      const { width, height } = srcPage.getSize();
+      const embeddedPage = await outDoc.embedPage(srcPage);
+      const newPage = outDoc.addPage([width, height]);
+
+      const scaledW = width * scale;
+      const scaledH = height * scale;
+      const xOffset = alignMode === 'center'
+        ? ((width - scaledW) / 2) + (shiftMm * mmToPt)
+        : shiftMm * mmToPt;
+      const yOffset = (height - scaledH) / 2;
+
+      newPage.drawPage(embeddedPage, { x: xOffset, y: yOffset, width: scaledW, height: scaledH });
+      shiftedCount++;
     }
 
-    p1Buttons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        updateP1UI(btn.dataset.p1);
-        processPDF(true);
-      });
-    });
+    const pdfBytes = await outDoc.save();
+    const outCount = outDoc.getPageCount();
 
-    prevPageBtn.addEventListener('click', () => {
-      if (previewPageNum > 1) {
-        previewPageNum--;
-        renderPreview();
-      }
-    });
+    currentPdfBytes = pdfBytes;
+    outputBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+    outputFileName = 'fixed_' + currentFile.name;
 
-    nextPageBtn.addEventListener('click', () => {
-      if (previewPageNum < totalPagesCount) {
-        previewPageNum++;
-        renderPreview();
-      }
-    });
+    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = URL.createObjectURL(outputBlob);
 
-    modeCenterBtn.addEventListener('click', () => {
-      updateModeUI('center');
-      shiftInput.value = '0';
-      if (parseFloat(scaleInput.value) > 95) scaleInput.value = '90';
-      processPDF(false);
-    });
+    openLink.href = currentBlobUrl;
+    openLink.style.display = 'block';
+    shareBtn.classList.add('ready');
+    pasteBtn.classList.remove('highlight');
+    manualPaste.style.display = 'none';
 
-    modeShiftBtn.addEventListener('click', () => {
-      updateModeUI('shift');
-      if (parseFloat(shiftInput.value) === 0) shiftInput.value = '3';
-      processPDF(false);
-    });
+    if (resetPage) {
+      previewPageNum = (outCount > 1 && effectiveP1 === 'keep') ? 2 : 1;
+    }
+    await renderPreview();
 
-    document.querySelectorAll('.preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        updateModeUI(btn.dataset.mode);
-        shiftInput.value = btn.dataset.shift;
-        scaleInput.value = btn.dataset.scale;
-        processPDF(false);
-      });
-    });
+    const modeText = alignMode === 'center'
+      ? 'центр, ' + scaleInput.value + '%'
+      : 'сдвиг ' + shiftMm + ' мм, ' + scaleInput.value + '%';
+    let extraNote = '';
+    if (srcCount === 1 && p1Mode === 'exclude') {
+      extraNote = ' (в файле 1 стр. — обработана со сдвигом)';
+    } else if (effectiveP1 === 'exclude') {
+      extraNote = ' (1-я стр. убрана)';
+    }
+    setStatus('Готово (' + modeText + '): на печать ' + outCount + ' стр., сдвинуто ' + shiftedCount + extraNote, 'ok');
+  } catch (err) {
+    setStatus('Ошибка PDF: ' + err.message, 'err');
+  }
+}
 
-    pdfInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        currentFile = e.target.files[0];
-        e.target.value = '';
-        processPDF(true);
-      }
-    });
+/* ---------- Вставка из буфера ---------- */
+function showManualPaste() {
+  manualPaste.style.display = 'block';
+  manualPaste.focus();
+  setStatus('Нажмите на поле ниже и выберите системную кнопку «Вставить».', 'warn');
+}
 
-    [shiftInput, scaleInput].forEach(el => el.addEventListener('change', () => processPDF(false)));
+pasteBtn.addEventListener('click', async () => {
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    showManualPaste();
+    return;
+  }
+  try {
+    const text = await navigator.clipboard.readText();
+    handleText(text);
+  } catch (err) {
+    showManualPaste();
+  }
+});
 
-    shareBtn.addEventListener('click', async () => {
-      if (!outputBlob) {
-        setStatus('Сначала выберите PDF с этикетками.', 'err');
-        return;
-      }
-      const file = new File([outputBlob], outputFileName, { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file] });
-        } catch (err) {}
-      } else {
-        window.open(openLink.href, '_blank');
-      }
-    });
-  </script>
+manualPaste.addEventListener('paste', (e) => {
+  e.preventDefault();
+  const data = (e.clipboardData || window.clipboardData);
+  const text = data ? data.getData('text') : '';
+  manualPaste.blur();
+  handleText(text);
+});
+
+manualPaste.addEventListener('input', () => {
+  const val = manualPaste.value;
+  manualPaste.value = '';
+  if (val) handleText(val);
+});
+
+/* ---------- Данные в ссылке (#pdf=...) и метка из команды (?cb=1) ---------- */
+function loadFromHash() {
+  const h = window.location.hash;
+  if (h && h.indexOf('#pdf=') === 0) {
+    const text = h.slice(5);
+    history.replaceState(null, '', window.location.pathname);
+    handleText(text);
+  }
+}
+
+function initFromUrl() {
+  if (window.location.search.indexOf('cb=1') >= 0) {
+    pasteBtn.classList.add('highlight');
+    setStatus('Файл скопирован. Нажмите «Вставить PDF из буфера» и подтвердите «Вставить».', 'warn');
+  }
+  if (window.location.search) {
+    history.replaceState(null, '', window.location.pathname + window.location.hash);
+  }
+  loadFromHash();
+}
+
+window.addEventListener('hashchange', loadFromHash);
+window.addEventListener('DOMContentLoaded', initFromUrl);
+
+/* ---------- Остальные элементы ---------- */
+p1Buttons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    updateP1UI(btn.dataset.p1);
+    processPDF(true);
+  });
+});
+
+prevPageBtn.addEventListener('click', () => {
+  if (previewPageNum > 1) { previewPageNum--; renderPreview(); }
+});
+nextPageBtn.addEventListener('click', () => {
+  if (previewPageNum < totalPagesCount) { previewPageNum++; renderPreview(); }
+});
+
+modeCenterBtn.addEventListener('click', () => {
+  updateModeUI('center');
+  shiftInput.value = '0';
+  if (parseFloat(scaleInput.value) > 95) scaleInput.value = '90';
+  processPDF(false);
+});
+
+modeShiftBtn.addEventListener('click', () => {
+  updateModeUI('shift');
+  if (parseFloat(shiftInput.value) === 0) shiftInput.value = '3';
+  processPDF(false);
+});
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    updateModeUI(btn.dataset.mode);
+    shiftInput.value = btn.dataset.shift;
+    scaleInput.value = btn.dataset.scale;
+    processPDF(false);
+  });
+});
+
+pdfInput.addEventListener('change', (e) => {
+  if (e.target.files && e.target.files[0]) {
+    currentFile = e.target.files[0];
+    e.target.value = '';
+    processPDF(true);
+  }
+});
+
+[shiftInput, scaleInput].forEach(el => el.addEventListener('change', () => processPDF(false)));
+
+shareBtn.addEventListener('click', async () => {
+  if (!outputBlob) {
+    setStatus('Сначала выберите PDF или вставьте его из буфера.', 'err');
+    return;
+  }
+  const file = new File([outputBlob], outputFileName, { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (err) {}
+  } else {
+    window.open(openLink.href, '_blank');
+  }
+});
+</script>
 </body>
 </html>
