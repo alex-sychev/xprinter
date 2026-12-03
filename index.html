@@ -122,7 +122,7 @@ input[type="number"] { width: 100%; padding: 12px; border-radius: 10px; border: 
     <div class="preview-hint">Красная пунктирная рамка — физический край наклейки</div>
   </div>
 
-  <button class="action-btn" id="shareBtn">Отправить в Xprinter</button>
+  <button class="action-btn" id="shareBtn" disabled>Отправить в Xprinter</button>
   <a class="alt-link" id="openLink" target="_blank">Открыть PDF в новой вкладке</a>
 </div>
 
@@ -159,6 +159,7 @@ let currentBlobUrl = null;
 let outputFileName = 'label_fixed.pdf';
 let previewPageNum = 1;
 let totalPagesCount = 1;
+let pdfGeneration = 0;
 
 function setStatus(text, type) {
   statusEl.textContent = text;
@@ -245,10 +246,25 @@ function textToPdfFile(rawInput) {
   return new File([bytes], 'ozon_label.pdf', { type: 'application/pdf' });
 }
 
+function clearPdfOutput() {
+  pdfGeneration++;
+  outputBlob = null;
+  currentPdfBytes = null;
+  if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+  currentBlobUrl = null;
+  openLink.removeAttribute('href');
+  openLink.style.display = 'none';
+  shareBtn.disabled = true;
+  shareBtn.classList.remove('ready');
+  previewBox.style.display = 'none';
+}
+
 function handleText(text) {
   try {
     currentFile = textToPdfFile(text);
   } catch (err) {
+    currentFile = null;
+    clearPdfOutput();
     setStatus(err.message, 'err');
     return;
   }
@@ -259,28 +275,37 @@ function handleText(text) {
 async function renderPreview() {
   if (!currentPdfBytes || typeof pdfjsLib === 'undefined') return;
   try {
+    const generation = pdfGeneration;
+    const requestedPage = previewPageNum;
     const loadingTask = pdfjsLib.getDocument({ data: currentPdfBytes.slice(0) });
     const pdf = await loadingTask.promise;
-    totalPagesCount = pdf.numPages;
-    if (previewPageNum > totalPagesCount) previewPageNum = totalPagesCount;
-    if (previewPageNum < 1) previewPageNum = 1;
-
-    const page = await pdf.getPage(previewPageNum);
+    if (generation !== pdfGeneration || requestedPage !== previewPageNum) return;
+    const pageNum = Math.max(1, Math.min(requestedPage, pdf.numPages));
+    const page = await pdf.getPage(pageNum);
+    if (generation !== pdfGeneration || requestedPage !== previewPageNum) return;
     const dpr = Math.min(window.devicePixelRatio || 2, 3);
     const baseViewport = page.getViewport({ scale: 1 });
     const targetWidth = Math.min(280, window.innerWidth - 96);
     const scale = (targetWidth / baseViewport.width) * dpr;
     const viewport = page.getViewport({ scale });
 
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    if (generation !== pdfGeneration || requestedPage !== previewPageNum) return;
+
+    totalPagesCount = pdf.numPages;
+    previewPageNum = pageNum;
     previewCanvas.width = viewport.width;
     previewCanvas.height = viewport.height;
     previewCanvas.style.width = targetWidth + 'px';
     previewCanvas.style.height = Math.round(baseViewport.height * (targetWidth / baseViewport.width)) + 'px';
 
-    const ctx = previewCanvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
-    await page.render({ canvasContext: ctx, viewport }).promise;
+    previewCanvas.getContext('2d').drawImage(canvas, 0, 0);
 
     pageIndicator.textContent = 'Стр. ' + previewPageNum + ' / ' + totalPagesCount;
     prevPageBtn.disabled = previewPageNum <= 1;
@@ -293,16 +318,20 @@ async function renderPreview() {
 async function processPDF(resetPage = false) {
   saveSettings();
   if (!currentFile) return;
+  clearPdfOutput();
+  const generation = pdfGeneration;
+  const file = currentFile;
 
   setStatus('Обработка страниц...', 'warn');
   const ready = await waitForPdfLib();
+  if (generation !== pdfGeneration) return;
   if (!ready) {
     setStatus('Не удалось загрузить модуль PDF — проверьте интернет.', 'err');
     return;
   }
 
   try {
-    const arrayBuffer = await currentFile.arrayBuffer();
+    const arrayBuffer = await file.arrayBuffer();
     const { PDFDocument } = PDFLib;
     const srcDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
     const outDoc = await PDFDocument.create();
@@ -343,16 +372,16 @@ async function processPDF(resetPage = false) {
 
     const pdfBytes = await outDoc.save();
     const outCount = outDoc.getPageCount();
+    if (generation !== pdfGeneration) return;
 
     currentPdfBytes = pdfBytes;
     outputBlob = new Blob([pdfBytes], { type: 'application/pdf' });
-    outputFileName = 'fixed_' + currentFile.name;
-
-    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    outputFileName = 'fixed_' + file.name;
     currentBlobUrl = URL.createObjectURL(outputBlob);
 
     openLink.href = currentBlobUrl;
     openLink.style.display = 'block';
+    shareBtn.disabled = false;
     shareBtn.classList.add('ready');
     pasteBtn.classList.remove('highlight');
     manualPaste.style.display = 'none';
@@ -361,6 +390,7 @@ async function processPDF(resetPage = false) {
       previewPageNum = (outCount > 1 && effectiveP1 === 'keep') ? 2 : 1;
     }
     await renderPreview();
+    if (generation !== pdfGeneration) return;
 
     const modeText = alignMode === 'center'
       ? 'центр, ' + scaleInput.value + '%'
@@ -373,6 +403,8 @@ async function processPDF(resetPage = false) {
     }
     setStatus('Готово (' + modeText + '): на печать ' + outCount + ' стр., сдвинуто ' + shiftedCount + extraNote, 'ok');
   } catch (err) {
+    if (generation !== pdfGeneration) return;
+    clearPdfOutput();
     setStatus('Ошибка PDF: ' + err.message, 'err');
   }
 }
